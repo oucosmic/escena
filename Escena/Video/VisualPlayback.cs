@@ -118,6 +118,9 @@ internal abstract class VisualPlayback : IMediaPlayback
 
     public virtual bool HasPendingLoop => false;
 
+    /// <summary>Salta a aquest moment de la cue (segons des del seu inici).</summary>
+    public virtual bool Seek(double seconds) => false;
+
     public void Stop()
     {
         Finished = true;
@@ -178,6 +181,12 @@ internal sealed class ImagePlayback : VisualPlayback
     private Image ImageLayer => (Image)Layer;
 
     public override double Position => _elapsed;
+
+    public override bool Seek(double seconds)
+    {
+        _elapsed = Math.Max(0, seconds);
+        return true;
+    }
 
     protected override void Tick(double dt)
     {
@@ -286,6 +295,19 @@ internal sealed class VideoPlayback : VisualPlayback
             _player.SetPause(value);
             if (_bridgeGain != null) _bridgeGain.Paused = value;
         }
+    }
+
+    /// <summary>
+    /// Salta a un moment del vídeo. El VLC buida el so que tenia a la cua (el pont d'àudio rep el «flush»), de manera
+    /// que imatge i so continuen junts des del punt nou.
+    /// </summary>
+    public override bool Seek(double seconds)
+    {
+        if (Finished) return false;
+        double length = _cue.EndAt > _cue.StartAt ? _cue.EndAt - _cue.StartAt : _player.Length / 1000.0 - _cue.StartAt;
+        double target = length > 0 ? Math.Clamp(seconds, 0, Math.Max(0, length - 0.05)) : Math.Max(0, seconds);
+        _player.Time = (long)Math.Round((_cue.StartAt + target) * 1000);
+        return true;
     }
 
     protected override void Tick(double dt)
@@ -435,6 +457,12 @@ internal sealed class TextPlayback : VisualPlayback
     }
 
     public override double Position => _elapsed;
+
+    public override bool Seek(double seconds)
+    {
+        _elapsed = Math.Max(0, seconds);
+        return true;
+    }
 
     protected override void Tick(double dt)
     {

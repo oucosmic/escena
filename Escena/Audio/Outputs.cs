@@ -22,6 +22,8 @@ public interface IMediaPlayback : IDisposable
     bool Devamp();
     /// <summary>Hi ha un tros en bucle esperant «Surt del bucle».</summary>
     bool HasPendingLoop { get; }
+    /// <summary>Salta a aquest moment (segons des del punt d'inici de la cue). Retorna fals si aquesta cue no pot saltar (micròfon).</summary>
+    bool Seek(double seconds);
     void Stop();
 }
 
@@ -425,6 +427,13 @@ public sealed class AudioPlayback : IMediaPlayback
     public void RampTo(float gain, double seconds, FadeCurve curve, bool stopAfter, bool picture = true) =>
         _gain.RampTo(gain, seconds, curve, stopAfter);
 
+    public bool Seek(double seconds)
+    {
+        if (_trim == null) return false; // micròfon: és en directe
+        _trim.Seek(seconds);
+        return true;
+    }
+
     public void Stop() => _gain.Stop();
 
     public void Dispose() => _resource.Dispose();
@@ -464,6 +473,8 @@ public sealed class MultiPlayback : IMediaPlayback
     public bool Devamp() => _parts.Select(p => p.Devamp()).ToList().Any(x => x);
 
     public bool HasPendingLoop => _parts.Any(p => p.HasPendingLoop);
+
+    public bool Seek(double seconds) => _parts.Select(p => p.Seek(seconds)).ToList().Any(x => x);
 
     public void Stop()
     {

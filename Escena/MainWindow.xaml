@@ -701,6 +701,34 @@
         <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="6,4">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- Passada d'assaig: comença, pausa / continua, acaba, temps acumulat i notes (també en mode funció) -->
+                    <!-- Sense passada: només una icona (cronòmetre). Amb passada: el temps i tres icones petites. -->
+                    <Button Style="{StaticResource IconButton}" Content="&#xE916;" Click="RunStart_Click" Margin="0,0,6,0"
+                            Visibility="{Binding IsRunIdle, Converter={StaticResource BoolToVis}}"
+                            ToolTip="Comença una passada d'assaig&#x0a;Compta el temps (sense les pauses) i desa tot el que passa, amb les notes, a la carpeta «Assajos» de l'espectacle. Durant l'assaig, la tecla N apunta una nota."/>
+                    <Border CornerRadius="4" Margin="0,0,6,0" Padding="2" VerticalAlignment="Center"
+                            Visibility="{Binding IsRunActive, Converter={StaticResource BoolToVis}}">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="#1E5631"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsRunPaused}" Value="True">
+                                        <Setter Property="Background" Value="#5C4B12"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding RunTime}" FontFamily="Consolas" FontSize="15" FontWeight="Bold" Foreground="White"
+                                       VerticalAlignment="Center" Margin="6,0,4,0" ToolTip="{Binding RunClock}"/>
+                            <Button Style="{StaticResource RunIconButton}" Content="{Binding RunPauseGlyph}" Click="RunPause_Click"
+                                    ToolTip="Pausa / continua el comptador de la passada (no atura el so)"/>
+                            <Button Style="{StaticResource RunIconButton}" Content="&#xE70F;" Click="Note_Click"
+                                    ToolTip="Nota d'assaig (N)&#x0a;Apunta una nota lligada a la cue que sona i al moment de la passada. Les trobaràs al registre d'assaig."/>
+                            <Button Style="{StaticResource RunIconButton}" Content="&#xE71A;" Click="RunEnd_Click"
+                                    ToolTip="Acaba la passada i desa el resum amb la durada i les notes"/>
+                        </StackPanel>
+                    </Border>
                     <!-- Control remot actiu: quants mòbils hi ha connectats -->
                     <Button x:Name="RemoteButton" Visibility="Collapsed" Click="Remote_Click" Margin="0,0,6,0"
                             ToolTip="Control remot des del mòbil&#x0a;Nombre de mòbils connectats. Clic per veure el codi QR i el PIN.">
@@ -724,6 +752,8 @@
                                 <MenuItem Header="Registre d'assaig" Click="Log_Click"/>
                                 <MenuItem Header="Vista de regidor" Click="Stage_Click"/>
                                 <MenuItem Header="Control remot des del mòbil…" Click="Remote_Click"/>
+                                <Separator/>
+                                <MenuItem Header="Iguala el volum de l'espectacle…" Click="Normalize_Click"/>
                                 <Separator/>
                                 <MenuItem Header="Empaqueta l'espectacle (copia tots els fitxers)…" Click="Pack_Click"/>
                                 <MenuItem Header="Importa sobretítols d'un fitxer de text…" Click="ImportSurtitles_Click"/>
@@ -912,7 +942,7 @@
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
                     <DataGridTextColumn Header="#" Binding="{Binding Number}" Width="50"/>
-                    <DataGridTemplateColumn Header="Nom" Width="*" MinWidth="200">
+                    <DataGridTemplateColumn Header="Nom" Width="*" MinWidth="200" SortMemberPath="Name">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <StackPanel Orientation="Horizontal" Margin="{Binding Depth, Converter={StaticResource DepthIndent}}">
@@ -1079,6 +1109,26 @@
                     Visibility="{Binding IsShowMode, Converter={StaticResource BoolToVis}}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
                     <StackPanel Margin="16,14">
+                        <!-- Passada d'assaig en marxa: el temps acumulat, en gran -->
+                        <Border CornerRadius="6" Padding="12,6" Margin="0,0,0,14"
+                                Visibility="{Binding IsRunActive, Converter={StaticResource BoolToVis}}">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background" Value="#1E5631"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsRunPaused}" Value="True">
+                                            <Setter Property="Background" Value="#5C4B12"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <DockPanel>
+                                <TextBlock Text="PASSADA" FontWeight="Bold" Foreground="White" FontSize="14" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left">
+                                    <TextBlock Text="{Binding RunClock}" FontFamily="Consolas" FontSize="34" FontWeight="Bold" Foreground="White"/>
+                                </Viewbox>
+                            </DockPanel>
+                        </Border>
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Right" Text="{Binding StageClock}" FontFamily="Consolas" FontSize="22"
                                        Foreground="{StaticResource MutedBrush}"/>
@@ -1111,7 +1161,9 @@
                                     <StackPanel Margin="0,0,0,12">
                                         <TextBlock Text="{Binding DisplayName}" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                                         <TextBlock Text="{Binding StatusText}" FontFamily="Consolas" FontSize="24" Foreground="#7BE495"/>
-                                        <ProgressBar Value="{Binding Progress, Mode=OneWay}" Maximum="100" Height="8" Margin="0,3,0,0"/>
+                                        <ProgressBar Value="{Binding Progress, Mode=OneWay}" Maximum="100" Height="12" Margin="0,3,0,0" Cursor="Hand"
+                                                     MouseLeftButtonDown="SeekBar_MouseDown" MouseMove="SeekBar_MouseMove" MouseLeftButtonUp="SeekBar_MouseUp" MouseLeave="SeekBar_MouseLeave"
+                                                     ToolTipService.IsEnabled="False"/>
                                     </StackPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -1203,7 +1255,9 @@
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Text="{Binding DisplayName}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                     <ProgressBar Grid.Column="1" Value="{Binding Progress, Mode=OneWay}" Maximum="100"
-                                                 Height="10" VerticalAlignment="Center" Margin="8,0"/>
+                                                 Height="14" VerticalAlignment="Center" Margin="8,0" Cursor="Hand"
+                                                 MouseLeftButtonDown="SeekBar_MouseDown" MouseMove="SeekBar_MouseMove" MouseLeftButtonUp="SeekBar_MouseUp" MouseLeave="SeekBar_MouseLeave"
+                                                 ToolTipService.IsEnabled="False"/>
                                     <TextBlock Grid.Column="2" Text="{Binding StatusText}" VerticalAlignment="Center"
                                                FontFamily="Consolas" Margin="4,0"/>
                                     <Button Grid.Column="3" Content="🔁 Surt del bucle" Click="DevampCue_Click" Padding="8,2"

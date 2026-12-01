@@ -311,6 +311,7 @@ public sealed partial class ShowController : ObservableObject, IDisposable
 
     public void NewShow()
     {
+        EndRunIfActive();
         StopAll(0);
         ReplaceCues(Array.Empty<Cue>());
         Outputs.Clear();
@@ -335,6 +336,7 @@ public sealed partial class ShowController : ObservableObject, IDisposable
 
     public void Load(string path)
     {
+        EndRunIfActive();
         var doc = ShowFile.Load(path);
         bool legacy = Path.GetExtension(path).Equals(ShowFile.LegacyExtension, StringComparison.OrdinalIgnoreCase);
         // Un .escena antic es desarà com a .show nou.
@@ -454,13 +456,31 @@ public sealed partial class ShowController : ObservableObject, IDisposable
         if (standbyGone) StandbyCue = index < Cues.Count ? Cues[index] : null;
     }
 
-    /// <summary>Ctrl+↑↓: mou la cue (amb tot el que conté) per davant o per darrere de la germana del costat.</summary>
+    /// <summary>
+    /// Ctrl+↑↓: mou la cue (amb tot el que conté) un lloc amunt o avall, com si es pugés i baixés per la llista:
+    /// en trobar un grup obert hi entra (baixant, com a primera fill; pujant, com a última), en arribar al principi o al
+    /// final del seu grup en surt, i els grups plegats se salten sencers.
+    /// </summary>
     public void MoveCue(Cue cue, int delta)
     {
         var siblings = ShowTree.Siblings(Cues, cue);
         int i = siblings.IndexOf(cue) + delta;
-        if (i < 0 || i >= siblings.Count) return;
-        MoveCueTo(cue, siblings[i], delta < 0 ? DropPosition.Before : DropPosition.After);
+        if (i < 0 || i >= siblings.Count)
+        {
+            // Al principi o al final del grup: en surt (davant o darrere del grup).
+            if (ShowTree.Parent(Cues, cue) is GroupCue parent)
+                MoveCueTo(cue, parent, delta < 0 ? DropPosition.Before : DropPosition.After);
+            return;
+        }
+        var next = siblings[i];
+        if (next is GroupCue { IsCollapsed: false } group)
+        {
+            var kids = ShowTree.Children(Cues, group);
+            if (delta < 0 || kids.Count == 0) MoveCueTo(cue, group, DropPosition.Into); // pujant: l'última del grup
+            else MoveCueTo(cue, kids[0], DropPosition.Before);                         // baixant: la primera
+            return;
+        }
+        MoveCueTo(cue, next, delta < 0 ? DropPosition.Before : DropPosition.After);
     }
 
     /// <summary>
@@ -734,6 +754,7 @@ public sealed partial class ShowController : ObservableObject, IDisposable
         {
             if (pause) PauseCue(c); else ResumeCue(c);
         }
+        Log.AddEvent(pause ? "Tot en pausa (P)" : "Represa (P)", "funció");
         Status = pause ? "Tot en pausa." : "Represa.";
     }
 
@@ -742,6 +763,7 @@ public sealed partial class ShowController : ObservableObject, IDisposable
     {
         bool immediate = (DateTime.Now - _lastStopAll).TotalSeconds < 3;
         _lastStopAll = DateTime.Now;
+        Log.AddEvent(immediate ? "Tot tallat (Esc)" : "S'atura tot (Esc)", "funció");
         StopAll(immediate ? 0 : null);
         Status = immediate ? "Tot aturat (tall immediat)." : "Aturant-ho tot… (torna a prémer Esc per tallar de cop)";
     }
@@ -751,6 +773,7 @@ public sealed partial class ShowController : ObservableObject, IDisposable
     {
         bool immediate = (DateTime.Now - _lastPanic).TotalSeconds < 3;
         _lastPanic = DateTime.Now;
+        Log.AddEvent(immediate ? "Pànic: tot tallat" : "Pànic", "funció");
         StopAll(immediate ? 0 : Settings.PanicFadeSeconds);
         Status = immediate ? "PÀNIC: tot tallat." : $"PÀNIC: fosa de {Settings.PanicFadeSeconds:0.0} s de tot (torna a prémer per tallar).";
     }
@@ -918,6 +941,7 @@ public sealed partial class ShowController : ObservableObject, IDisposable
         cue.Elapsed = 0;
         if (cue.State == CueState.Error) cue.State = CueState.Idle;
         _lastFired = cue;
+        if (source != "grup") _noteCue = cue; // les notes van a la cue del GO (un grup, no la fill que ha engegat)
         _sessionChanged = true;
         if (cue.PreWait > 0)
         {
@@ -1230,6 +1254,7 @@ public sealed partial class ShowController : ObservableObject, IDisposable
 
     public void Shutdown(bool clean)
     {
+        EndRunIfActive();
         _timer.Stop();
         UnwatchDisplays();
         StopAll(0);

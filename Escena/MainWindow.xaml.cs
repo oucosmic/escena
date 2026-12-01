@@ -115,6 +115,12 @@ public partial class MainWindow : Window
 
     private void CueGrid_DoubleClick(object sender, MouseButtonEventArgs e)
     {
+        // Mode edició, doble clic en un camp editable (#, nom, pre, post, després, tecla, notes): s'edita al lloc.
+        if (TryStartInlineEdit(e))
+        {
+            e.Handled = true;
+            return;
+        }
         if (FindAncestor<DataGridRow>(e.OriginalSource as DependencyObject)?.Item is Cue cue)
         {
             _show.StandbyCue = cue;
@@ -133,6 +139,76 @@ public partial class MainWindow : Window
     private void DevampCue_Click(object sender, RoutedEventArgs e)
     {
         if ((sender as FrameworkElement)?.DataContext is Cue cue) _show.DevampCue(cue);
+    }
+
+    // ---------------- Barra de progrés de les cues que sonen: clic o arrossegar per saltar ----------------
+
+    private DateTime _lastScrub;
+
+    /// <summary>Moment de la cue que correspon al punt del ratolí sobre la barra.</summary>
+    private static double SeekTarget(ProgressBar bar, Cue cue, MouseEventArgs e)
+    {
+        double x = Math.Clamp(e.GetPosition(bar).X, 0, bar.ActualWidth);
+        return bar.ActualWidth > 0 ? x / bar.ActualWidth * cue.Duration : 0;
+    }
+
+    private void SeekBar_MouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not ProgressBar { DataContext: Cue cue } bar || !_show.CanSeek(cue)) return;
+        bar.CaptureMouse();
+        _show.SeekCue(cue, SeekTarget(bar, cue, e));
+        _lastScrub = DateTime.Now;
+        e.Handled = true;
+    }
+
+    private void SeekBar_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (sender is not ProgressBar { DataContext: Cue cue } bar) return;
+        ShowSeekTip(bar, cue, e);
+        if (!bar.IsMouseCaptured) return;
+        // Arrossegant, salta com a molt cada 150 ms (el vídeo va mostrant on som sense ofegar el VLC).
+        if ((DateTime.Now - _lastScrub).TotalMilliseconds < 150) return;
+        _lastScrub = DateTime.Now;
+        _show.SeekCue(cue, SeekTarget(bar, cue, e));
+    }
+
+    private void SeekBar_MouseUp(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not ProgressBar { DataContext: Cue cue, IsMouseCaptured: true } bar) return;
+        bar.ReleaseMouseCapture();
+        if ((DateTime.Now - _lastScrub).TotalMilliseconds > 30) _show.SeekCue(cue, SeekTarget(bar, cue, e));
+        if (!bar.IsMouseOver) _seekTip.IsOpen = false;
+        e.Handled = true;
+        FocusCues();
+    }
+
+    private void SeekBar_MouseLeave(object sender, MouseEventArgs e)
+    {
+        if (sender is ProgressBar { IsMouseCaptured: false }) _seekTip.IsOpen = false;
+    }
+
+    /// <summary>Etiqueta que segueix el ratolí per sobre de la barra: el temps de la cue en aquell punt.</summary>
+    private readonly ToolTip _seekTip = new()
+    {
+        Placement = System.Windows.Controls.Primitives.PlacementMode.Relative,
+        StaysOpen = true, IsHitTestVisible = false, FontFamily = new FontFamily("Consolas"),
+    };
+
+    private void ShowSeekTip(ProgressBar bar, Cue cue, MouseEventArgs e)
+    {
+        if (cue.Duration <= 0)
+        {
+            _seekTip.IsOpen = false;
+            return;
+        }
+        double at = SeekTarget(bar, cue, e);
+        string text = $"{TimeFormat.Format(at)} / {TimeFormat.Format(cue.Duration)}";
+        if (_show.CanSeek(cue) && !bar.IsMouseCaptured) text += "  ·  " + L.T("clic per anar-hi");
+        _seekTip.Content = text;
+        _seekTip.PlacementTarget = bar;
+        _seekTip.HorizontalOffset = Math.Clamp(e.GetPosition(bar).X, 0, bar.ActualWidth) + 12;
+        _seekTip.VerticalOffset = -30;
+        _seekTip.IsOpen = true;
     }
 
     private void AddSlice_Click(object sender, RoutedEventArgs e)
@@ -206,24 +282,34 @@ public partial class MainWindow : Window
     private void CaptureHotkey(TextBox box, Key key, ModifierKeys mods)
     {
         if (box.DataContext is not Cue cue) return;
+        if (AssignHotkey(cue, key, mods)) FocusCues();
+    }
+
+    /// <summary>
+    /// Posa a la cue la tecla premuda (Retrocés o Supr: sense tecla). Retorna fals si encara cal esperar (només s'ha
+    /// premut un modificador o la tecla és d'Escena).
+    /// </summary>
+    private bool AssignHotkey(Cue cue, Key key, ModifierKeys mods)
+    {
         if (key is Key.Back or Key.Delete)
         {
             cue.Hotkey = "";
-            return;
+            _show.Status = $"{cue.DisplayName}: {L.T("sense tecla")}.";
+            return true;
         }
         string name = KeyNames.Format(key, mods);
-        if (name.Length == 0) return; // només un modificador: espera la tecla
+        if (name.Length == 0) return false; // només un modificador: espera la tecla
         if (ShowController.ReservedKeys.Contains(name))
         {
             _show.Status = $"La tecla {name} ja la fa servir Escena; tria'n una altra (F1–F12, lletres, números…).";
-            return;
+            return false;
         }
         var other = _show.Cues.FirstOrDefault(c => c != cue && c.Hotkey.Equals(name, StringComparison.OrdinalIgnoreCase));
         cue.Hotkey = name;
         _show.Status = other != null
             ? $"Atenció: {other.DisplayName} també fa servir {name}; es dispararan totes dues."
             : $"{cue.DisplayName}: tecla {name}.";
-        FocusCues();
+        return true;
     }
 
     // ---------------- Eines ----------------
@@ -253,6 +339,42 @@ public partial class MainWindow : Window
     private LogWindow? _logWindow;
     private StageWindow? _stageWindow;
 
+    // ---------------- Passada d'assaig i notes ----------------
+
+    private void RunStart_Click(object sender, RoutedEventArgs e)
+    {
+        _show.StartRun();
+        FocusCues();
+    }
+
+    private void RunPause_Click(object sender, RoutedEventArgs e)
+    {
+        _show.ToggleRunPause();
+        FocusCues();
+    }
+
+    private void RunEnd_Click(object sender, RoutedEventArgs e)
+    {
+        var answer = MessageBox.Show(this, L.T("Vols acabar la passada? Es desarà el resum amb la durada i les notes."),
+            "Escena", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
+        if (answer == MessageBoxResult.Yes) _show.EndRun();
+        FocusCues();
+    }
+
+    private void Note_Click(object sender, RoutedEventArgs e) => TakeNote();
+
+    /// <summary>Tecla N: obre el quadre per apuntar una nota d'assaig. L'espectacle continua sonant mentre s'escriu.</summary>
+    public void TakeNote()
+    {
+        var cue = _show.NoteTargetCue;
+        var dialog = new NoteWindow(cue, _show.IsRunActive ? _show.RunClock : null)
+        {
+            Owner = (Window?)_stageWindow is { IsActive: true } ? _stageWindow : this,
+        };
+        if (dialog.ShowDialog() == true) _show.AddRehearsalNote(dialog.NoteText, cue);
+        FocusCues();
+    }
+
     private void Log_Click(object sender, RoutedEventArgs e)
     {
         if (_logWindow == null)
@@ -273,6 +395,21 @@ public partial class MainWindow : Window
             _stageWindow.Show();
         }
         else _stageWindow.Activate();
+    }
+
+    private void Normalize_Click(object sender, RoutedEventArgs e) => OpenNormalizeWindow();
+
+    /// <summary>Finestra «Iguala el volum»: totes les cues d'àudio i vídeo o les que es triïn, al nivell triat.</summary>
+    private void OpenNormalizeWindow()
+    {
+        if (_show.IsShowMode)
+        {
+            _show.Status = L.T("Mode funció: l'edició està bloquejada. F9 per tornar a editar.");
+            return;
+        }
+        new NormalizeWindow(_show, SelectedCues()) { Owner = this }.ShowDialog();
+        QueueBulkRefresh();
+        FocusCues();
     }
 
     private void Pack_Click(object sender, RoutedEventArgs e)
@@ -1016,6 +1153,16 @@ public partial class MainWindow : Window
         var mods = Keyboard.Modifiers;
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
 
+        // Doble clic a la columna «Tecla» de la llista: la propera tecla és la de la cue (Esc cancel·la).
+        if (_hotkeyTarget != null)
+        {
+            e.Handled = true;
+            if (e.IsRepeat) return;
+            if (key == Key.Escape) { EndHotkeyCapture(); _show.Status = L.T("Tecla sense canvis."); return; }
+            if (AssignHotkey(_hotkeyTarget, key, mods)) EndHotkeyCapture();
+            return;
+        }
+
         // Camp «Tecla directa»: captura la tecla per a la cue.
         if (Keyboard.FocusedElement is TextBox { Tag: "hotkey" } hotkeyBox)
         {
@@ -1110,6 +1257,8 @@ public partial class MainWindow : Window
         // Mentre s'escriu en un camp, les tecles són per al camp (Enter confirma, Esc surt).
         if (Keyboard.FocusedElement is TextBox textBox)
         {
+            if (textBox.Tag is string t && t.StartsWith("inline")) return; // editor de la llista: ell mateix gestiona Retorn i Esc
+
             if (key == Key.Enter && !textBox.AcceptsReturn)
             {
                 textBox.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
@@ -1157,6 +1306,7 @@ public partial class MainWindow : Window
             case Key.Space: _show.Go(); break;
             case Key.Escape: _show.StopAllPressed(); break;
             case Key.P: _show.TogglePauseAll(); break;
+            case Key.N: TakeNote(); break;
             case Key.E:
                 if (_show.SelectedCue != null) _show.TogglePreview(_show.SelectedCue);
                 break;

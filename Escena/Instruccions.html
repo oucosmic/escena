@@ -82,7 +82,7 @@ pre{background:var(--code);border:1px solid var(--line);padding:12px 14px;border
 <div class="layout">
 <nav>
   <div class="brand"><span class="logo">▶</span>Escena</div>
-  <div class="ver">Versió 0.9 · Instruccions</div>
+  <div class="ver">Versió 0.10 · Instruccions</div>
   <input id="q" type="search" placeholder="Cerca…" aria-label="Cerca a les instruccions">
   <ul id="toc">
     <li><a href="#inici">Per començar</a></li>
@@ -148,7 +148,9 @@ pre{background:var(--code);border:1px solid var(--line);padding:12px 14px;border
   <h3>Corbes de fosa</h3>
   <p>Lineal · <b>exponencial</b> (passos iguals de dB, la que sona més regular) · en S · quadràtica (lenta al principi) · quadràtica inversa (ràpida al principi).</p>
   <h3>Editar diverses cues alhora</h3>
-  <p>Selecciona'n unes quantes (<kbd>Ctrl</kbd>+clic o <kbd>Maj</kbd>+clic) i l'inspector mostra <b>només les propietats que tenen totes</b>. Un camp en blanc vol dir que tenen valors diferents; el que hi posis (<kbd>Retorn</kbd> o canviant de camp) s'aplica a totes. Amb <span class="tag">Numera</span> les tornes a numerar per ordre de llista amb un inici i un pas (10, 10.5, 11…). Amb cues d'àudio i vídeo, <span class="tag">Iguala</span> les deixa totes al mateix nivell de volum (per defecte -20 dB) sense que cap saturi; es desfà amb <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</p>
+  <p>Selecciona'n unes quantes (<kbd>Ctrl</kbd>+clic o <kbd>Maj</kbd>+clic) i l'inspector mostra <b>només les propietats que tenen totes</b>. Un camp en blanc vol dir que tenen valors diferents; el que hi posis (<kbd>Retorn</kbd> o canviant de camp) s'aplica a totes. Amb <span class="tag">Numera</span> les tornes a numerar per ordre de llista amb un inici i un pas (10, 10.5, 11…). Amb cues d'àudio i vídeo, <span class="tag">Iguala</span> les deixa totes al mateix nivell de volum (tries -23, -20, -16 o -14 dB, o n'escrius un) sense que cap saturi; es desfà amb <kbd>Ctrl</kbd>+<kbd>Z</kbd>. Per a <b>tot l'espectacle</b>: <span class="tag">Tot l'espectacle…</span> o <i>Eines → Iguala el volum de l'espectacle…</i>, amb la llista de totes les cues d'àudio i vídeo per marcar les que vulguis.</p>
+  <h3>Editar a la llista</h3>
+  <p>En mode edició, <b>doble clic</b> a <b>#</b>, <b>Nom</b>, <b>Pre</b>, <b>Post</b> o <b>Notes</b> obre un camp a sobre de la cel·la (<kbd>Retorn</kbd> desa, <kbd>Esc</kbd> cancel·la; a Notes, <kbd>Ctrl</kbd>+<kbd>Retorn</kbd>). A <b>Després</b> surt el desplegable i a <b>Tecla</b>, «Prem una tecla…». Doble clic a la columna del ▶, el tipus, la durada o l'estat posa la cue en espera.</p>
   <p>Quan canvies el nom d'una cue, les foses i les Atura/Pausa que hi apunten i porten el nom entre «» passen a portar el nou.</p>
   <h3>Número, notes i tecla directa</h3>
   <ul class="list">
@@ -251,13 +253,15 @@ pre{background:var(--code);border:1px solid var(--line);padding:12px 14px;border
     <tr><td><kbd>Esc</kbd> · ATURA-HO TOT</td><td>Atura-ho tot amb la fosa de cada cue. Si el tornes a prémer abans de 3 s, talla de cop.</td></tr>
     <tr><td><kbd>Maj</kbd>+<kbd>Esc</kbd> · PÀNIC</td><td>Primer toc: fosa curta de tot (0,5 s) i cancel·la encadenaments. Segon toc: talla de cop. Funciona fins i tot escrivint en un camp.</td></tr>
     <tr><td><kbd>P</kbd> · Pausa</td><td>Pausa o reprèn tot.</td></tr>
+    <tr><td><kbd>N</kbd> · Nota</td><td>Nota d'assaig lligada a la cue que sona i al temps de la passada. L'espectacle continua sonant mentre escrius.</td></tr>
     <tr><td><kbd>E</kbd> · 🎧 Escolta</td><td>Escolta la cue seleccionada sense tocar l'espectacle. Torna a prémer per parar.</td></tr>
     <tr><td>Volum general</td><td>Afecta totes les sortides. Doble clic el torna a 0 dB.</td></tr>
     <tr><td>🔁 ⏸ ■ a «En curs»</td><td>Surt del bucle · pausa · atura una sola cue.</td></tr>
+    <tr><td>Clic a la barra de progrés</td><td>A «En curs» o al mode funció: clica o arrossega per portar el vídeo, l'àudio, la imatge o el text que sona a aquell moment.</td></tr>
     <tr><td><kbd>↑</kbd><kbd>↓</kbd> · <kbd>Retorn</kbd> · doble clic</td><td>Mou la cue en espera · posa en espera la seleccionada.</td></tr>
     <tr><td><kbd>Maj</kbd>+<kbd>↑</kbd><kbd>↓</kbd></td><td>Canvia la seleccionada.</td></tr>
     <tr><td><kbd>Supr</kbd></td><td>Elimina la seleccionada.</td></tr>
-    <tr><td><kbd>Ctrl</kbd>+<kbd>↑</kbd><kbd>↓</kbd></td><td>Mou les seleccionades (una o diverses) entre les del seu nivell.</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>↑</kbd><kbd>↓</kbd></td><td>Mou les seleccionades un lloc: entren als grups oberts i en surten pels extrems; els grups plegats se salten sencers.</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> · <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>Desfà i refà l'edició de les cues (afegir, esborrar, moure, agrupar, enganxar i canviar propietats), fins a 100 passos. No atura el que sona. Les sortides i el volum general no en formen part.</td></tr>
     <tr><td><kbd>F9</kbd></td><td>Entra i surt del mode funció.</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>Tab</kbd></td><td>Canvia de pestanya a l'inspector.</td></tr>
@@ -322,7 +326,9 @@ pre{background:var(--code);border:1px solid var(--line);padding:12px 14px;border
   <div class="cards">
     <div class="card"><h4>✓ Comprova</h4><p>Fitxers que falten, sortides i micròfons desconnectats, cues buides, foses mal posades, bucles de «Segueix», tecles i números repetits, volums massa alts, canvis sense desar. Doble clic per anar a la cue.</p></div>
     <div class="card"><h4>Comença des de…</h4><p>«Com si fóssim a 2:00 de la cue 14»: les cues que ja sonarien comencen a mitges, les foses ja fetes s'apliquen i les que vénen es disparen al seu moment. Només coneix el que és automàtic.</p></div>
-    <div class="card"><h4>Registre d'assaig</h4><p>Cada cue disparada, com i quan. «Encadena amb l'anterior» converteix un GO en automàtic amb la post-espera real. Exporta a CSV; es desa sol a <code>%APPDATA%\Escena\registre\</code>.</p></div>
+    <div class="card"><h4>Passades d'assaig</h4><p>A la barra de dalt, la icona del cronòmetre comença la passada. Mentre dura hi ha el temps i tres icones: pausa / continua (només el comptador), nota i acaba. El temps acumulat, sense les pauses, surt també al mode funció i a la vista de regidor. Cada passada es desa a <code>Assajos\</code> al costat del <code>.show</code>, amb un resum <code>.md</code> amb la durada i les notes.</p></div>
+    <div class="card"><h4>Notes d'assaig</h4><p><kbd>N</kbd> obre un quadre per escriure una nota, lligada a l'última cue disparada i al temps de la passada. A la pestanya Notes del registre les marques com a fetes o les passes a les notes de la cue.</p></div>
+    <div class="card"><h4>Registre d'assaig</h4><p>Cada cue disparada, com i quan, amb el temps de passada. «Encadena amb l'anterior» converteix un GO en automàtic amb la post-espera real. Exporta a CSV; es desa sol a <code>%APPDATA%\Escena\registre\</code>.</p></div>
     <div class="card"><h4>Vista de regidor</h4><p>Finestra amb lletra gran: cue en curs, temps restant, la següent, notes i rellotge. <kbd>F11</kbd> pantalla completa, <kbd>F10</kbd> pantalla següent, <kbd>Espai</kbd> fa GO.</p></div>
     <div class="card"><h4>Empaqueta l'espectacle</h4><p>Copia l'espectacle i tots els fitxers a una carpeta (a «Fitxers\»). Després treballes amb la còpia.</p></div>
     <div class="card"><h4>Importa sobretítols</h4><p>Un fitxer de text: cada bloc separat per una línia en blanc es converteix en una cue de text a baix. Cada GO en mostra un.</p></div>

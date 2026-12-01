@@ -235,7 +235,7 @@ public sealed partial class ShowController
     /// <summary>Tecles que ja fa servir Escena i no es poden assignar a cues.</summary>
     public static readonly HashSet<string> ReservedKeys = new(StringComparer.OrdinalIgnoreCase)
     {
-        "Space", "Escape", "Shift+Escape", "P", "E", "Enter", "Up", "Down", "Shift+Up", "Shift+Down", "Delete",
+        "Space", "Escape", "Shift+Escape", "P", "E", "N", "Enter", "Up", "Down", "Shift+Up", "Shift+Down", "Delete",
         "F5", "F6", "F9", "F11", "Tab", "Ctrl+N", "Ctrl+O", "Ctrl+S", "Ctrl+Up", "Ctrl+Down", "Ctrl+Shift+S", "Ctrl+G",
         "Ctrl+C", "Ctrl+X", "Ctrl+V", "Ctrl+D", "Ctrl+Z", "Ctrl+Y", "Ctrl+Shift+Z",
     };
@@ -260,6 +260,7 @@ public sealed partial class ShowController
     /// </summary>
     public string ApplyLoggedTiming(LogEntry entry)
     {
+        if (entry.Kind != LogKind.Cue) return "Selecciona una cue disparada (no una nota ni un fet de la passada).";
         int i = Log.Entries.IndexOf(entry);
         if (i <= 0) return "Cal una entrada anterior al registre.";
         var b = Cues.FirstOrDefault(c => c.Id == entry.CueId);
@@ -272,7 +273,7 @@ public sealed partial class ShowController
         var a = siblings[at - 1];
         if (!ChainsAllowed(a))
             return $"{a.DisplayName} és dins d'un grup que decideix quan sona cada cue: allà els encadenaments no fan res.";
-        var previous = Log.Entries.Take(i).LastOrDefault(e => e.CueId == a.Id);
+        var previous = Log.Entries.Take(i).LastOrDefault(e => e.Kind == LogKind.Cue && e.CueId == a.Id);
         if (previous == null) return $"{a.DisplayName} (la cue de just abans) no surt al registre abans d'aquesta entrada.";
         double delta = Math.Round((entry.Time - previous.Time).TotalSeconds, 1);
         a.NextAction = NextAction.AutoContinue;
@@ -308,6 +309,7 @@ public sealed partial class ShowController
             var c => TimeFormat.Format(c.Elapsed),
         };
         StageClock = DateTime.Now.ToString("HH:mm:ss");
+        if (IsRunActive) UpdateRunClock();
         UpdateAfterStandby();
     }
 

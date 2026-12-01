@@ -3,6 +3,19 @@
 Numeració: MAJOR.MENOR.CORRECCIÓ. Mentre el primer número sigui 0, Escena encara és en desenvolupament.
 La versió del format dels fitxers `.show` va a part (ara és la 5) i només canvia quan canvia com es desen els espectacles.
 
+## 0.10.0 — 2026-12-02
+
+Novetats:
+
+- **Passades d'assaig:** botons Passada, Pausa / Continua i Acaba a la barra de dalt (també en mode funció). El temps acumulat (sense les pauses) es veu a la barra, al panell del mode funció i a la vista de regidor. Cada passada es desa a `Assajos\` al costat del `.show` (CSV amb tot el que ha passat i un resum `.md` amb la durada i les notes).
+- **Notes d'assaig:** la tecla N apunta una nota lligada a l'última cue disparada i al temps de la passada. El registre té una pestanya Notes per marcar-les com a fetes o passar-les a les notes de la cue.
+- El registre d'assaig també apunta el temps de passada, les aturades (Esc), les pauses (P) i el pànic.
+- **Saltar dins d'una cue que sona:** un clic (o arrossegar) a la barra de progrés de «En curs» o del mode funció porta el vídeo, l'àudio, la imatge o el text a aquell moment, sense tornar-lo a començar. En passar-hi el ratolí, una etiqueta mostra el temps d'aquell punt.
+- La barra de dalt ocupa menys: sense passada només hi ha la icona del cronòmetre; amb passada, el temps i tres icones (pausa, nota, acaba).
+- **Editar a la llista:** doble clic a #, Nom, Pre, Post o Notes per editar-los al lloc; a Després, un desplegable; a Tecla, «Prem una tecla…».
+- **Iguala el volum de tot l'espectacle** (Eines o «Tot l'espectacle…»): totes les cues d'àudio i vídeo o les que es marquin, al nivell que es triï (-23, -20, -16, -14 dB o el que s'escrigui).
+- **Moure cues amb Ctrl+↑↓** entra als grups oberts i en surt pels extrems (els plegats se salten sencers).
+
 ## 0.9.0 — 2026-11-18
 
 Novetats:

@@ -89,7 +89,14 @@ public static class Loudness
             }
             catch (Exception ex)
             {
-                results.Add(new NormalizeResult(c, c.VolumeDb, false, ex.Message));
+                // Els errors del Windows (p. ex. un vídeo sense pista de so) arriben en codis poc clars: es diu en paraules.
+                string why = ex switch
+                {
+                    FileNotFoundException or DirectoryNotFoundException => Escena.L.T("no es troba el fitxer"),
+                    System.Runtime.InteropServices.COMException => Escena.L.T("no té so o el format no es pot mesurar"),
+                    _ => ex.Message,
+                };
+                results.Add(new NormalizeResult(c, c.VolumeDb, false, why));
             }
         }
         return results;

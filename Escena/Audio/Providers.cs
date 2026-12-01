@@ -96,6 +96,24 @@ public sealed class TrimLoopProvider : ISampleProvider
         }
     }
 
+    /// <summary>
+    /// Salta a un moment de la cue (segons des del seu inici). Els trossos en bucle que queden enrere es donen per
+    /// passats; els de davant (i el que hi ha just on caiem) tornen a tenir totes les repeticions.
+    /// </summary>
+    public void Seek(double cueSeconds)
+    {
+        lock (_lock)
+        {
+            double start = _start.TotalSeconds;
+            double end = _end?.TotalSeconds ?? _stream.TotalTime.TotalSeconds;
+            double target = Math.Clamp(start + Math.Max(0, cueSeconds), start, Math.Max(start, end - 0.01));
+            ResetSlices();
+            foreach (var s in _slices)
+                if (s.Spec.End < target - 0.0005) s.Passed = true;
+            _stream.CurrentTime = TimeSpan.FromSeconds(target);
+        }
+    }
+
     private void ResetSlices()
     {
         foreach (var s in _slices)

@@ -42,8 +42,8 @@ public partial class ShowController
         {
             var siblings = ShowTree.Siblings(Cues, c);
             int i = siblings.IndexOf(c) + delta;
-            if (i < 0 || i >= siblings.Count || set.Contains(siblings[i])) continue;
-            MoveCue(c, delta);
+            if (i >= 0 && i < siblings.Count && set.Contains(siblings[i])) continue;
+            MoveCue(c, delta); // entra als grups oberts i en surt pels extrems, com una de sola
         }
         return roots;
     }

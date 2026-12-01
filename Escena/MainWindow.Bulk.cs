@@ -11,7 +11,11 @@ public partial class MainWindow
 {
     private bool _bulkRefreshQueued;
 
-    private void CueGrid_SelectionChanged(object sender, SelectionChangedEventArgs e) => QueueBulkRefresh();
+    private void CueGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_hotkeyTarget != null && _show.SelectedCue != _hotkeyTarget) EndHotkeyCapture(); // canviar de cue cancel·la «Prem una tecla…»
+        QueueBulkRefresh();
+    }
 
     // ---------------- Mode funció ----------------
 
@@ -106,28 +110,27 @@ public partial class MainWindow
         if (cues.All(c => c is AudioCue or VideoCue))
         {
             p.Children.Add(Ui.Label(L.T("Iguala el volum (nivell mitjà en dB)")));
-            var target = new TextBox { Text = "-20", Width = 70, Margin = new Thickness(0, 0, 6, 0),
-                ToolTip = L.T("Nivell al qual sonaran totes: -20 és un nivell còmode per a música i efectes; -16 sona més fort.") };
+            // Nivell: un dels proposats o el que s'escrigui (-60 … 0 dB)
+            var target = new ComboBox { IsEditable = true, Width = 250, Margin = new Thickness(0, 0, 6, 0),
+                ToolTip = L.T("Nivell al qual sonaran totes: tria'n un o escriu-lo (entre -60 i 0 dB). -20 és còmode per a música i efectes; -16 sona més fort.") };
+            foreach (var preset in NormalizeWindow.Presets) target.Items.Add(L.T(preset.Text));
+            target.Text = NormalizeWindow.Presets.FirstOrDefault(x => Math.Abs(x.Db - NormalizeWindow.LastTarget) < 0.01).Text is { } pt
+                ? L.T(pt) : NormalizeWindow.LastTarget.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
             Button? normalize = null;
             normalize = Ui.Button(L.T("Iguala"), async (_, _) =>
             {
-                if (!BulkField.TryParseNumber(target.Text, out double t) || t > 0 || t < -60)
+                if (!NormalizeWindow.TryParseTarget(target.Text, out double t))
                 {
                     _show.Status = L.T("Escriu un nivell entre -60 i 0 dB.");
                     return;
                 }
+                NormalizeWindow.LastTarget = t;
                 normalize!.IsEnabled = false;
                 _show.Status = L.T("Mesurant el volum dels fitxers…");
                 var list = cues.OfType<PlayableCue>().ToList();
                 var plan = await Task.Run(() => Escena.Audio.Loudness.Plan(list, t));
-                foreach (var r in plan.Where(r => r.Error == null)) r.Cue.VolumeDb = r.NewVolumeDb;
+                _show.ApplyNormalize(plan, t);
                 normalize.IsEnabled = true;
-                int ok = plan.Count(r => r.Error == null), limited = plan.Count(r => r.Error == null && r.Limited);
-                var failed = plan.Where(r => r.Error != null).ToList();
-                string msg = $"{L.T("Volum igualat a")} {ok} {L.T("cues")}.";
-                if (limited > 0) msg += $" {limited} {L.T("han quedat més baixes per no saturar.")}";
-                if (failed.Count > 0) msg += $" {L.T("No s'han pogut mesurar:")} " + string.Join(", ", failed.Select(f => $"{f.Cue.DisplayName} ({f.Error})"));
-                _show.Status = msg;
                 QueueBulkRefresh();
             });
             normalize.Padding = new Thickness(10, 2, 10, 2);
@@ -135,6 +138,11 @@ public partial class MainWindow
             var nrow = new StackPanel { Orientation = Orientation.Horizontal };
             nrow.Children.Add(target);
             nrow.Children.Add(normalize);
+            var more = Ui.Button(L.T("Tot l'espectacle…"), (_, _) => OpenNormalizeWindow());
+            more.Padding = new Thickness(10, 2, 10, 2);
+            more.Margin = new Thickness(6, 0, 0, 0);
+            more.ToolTip = L.T("Iguala el volum de totes les cues d'àudio i vídeo de l'espectacle, o de les que triïs en una llista");
+            nrow.Children.Add(more);
             p.Children.Add(nrow);
         }
 

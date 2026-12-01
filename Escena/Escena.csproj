@@ -8,7 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>Escena</AssemblyName>
     <RootNamespace>Escena</RootNamespace>
-    <Version>0.9.0</Version>
+    <Version>0.10.0</Version>
     <!-- Sense el codi del commit enganxat al número de versió -->
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Product>Escena</Product>
